@@ -1,0 +1,24 @@
+{
+  "name": "zk-browser-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Zero-Key Chrome MV3 Solana Wallet Standard Companion Bridge for ZK Wallet OS",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "node --test tests/security.test.mjs"
+  },
+  "dependencies": {
+    "@solana/wallet-standard-chains": "^1.1.2",
+    "@solana/wallet-standard-features": "^1.5.0",
+    "@wallet-standard/base": "^1.1.1",
+    "@wallet-standard/features": "^1.1.1",
+    "@wallet-standard/wallet": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.3"
+  }
+}

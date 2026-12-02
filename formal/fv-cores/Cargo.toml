@@ -1,0 +1,20 @@
+[package]
+name = "zk-fv-cores"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency Stage-2 Formal Verification mount referencing the exact 4 production pure-Rust cores (Kani + Charon -> Aeneas -> Lean 4)"
+
+[workspace]
+
+[lib]
+name = "zk_fv_cores"
+path = "src/lib.rs"
+
+[features]
+serde = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[dependencies]

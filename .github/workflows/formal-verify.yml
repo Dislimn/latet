@@ -1,0 +1,244 @@
+name: Formal Verification & Security Gates
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-and-bridge-gates:
+    name: Rust Workspace, Zero-OpenSSL & Browser Bridge Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Tauri Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            pkg-config \
+            libudev-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Verify Zero OpenSSL / native-tls / aws-lc / schannel in Cargo.lock files
+        run: |
+          for lockfile in Cargo.lock formal/fv-cores/Cargo.lock; do
+            if grep -nE 'name = "(openssl|openssl-sys|native-tls|aws-lc-sys|aws-lc-rs|schannel)"' "$lockfile"; then
+              echo "ERROR: Prohibited TLS/OpenSSL crate detected in $lockfile"
+              exit 1
+            fi
+          done
+          echo "Verified: 0 prohibited TLS/OpenSSL crates in Cargo.lock and formal/fv-cores/Cargo.lock"
+
+      - name: Rust check, clippy (-D warnings), and workspace test suite
+        run: |
+          cargo check --all-targets
+          cargo clippy --all-targets -- -D warnings
+          cargo test --workspace
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Desktop frontend TypeScript & Vite build
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
+
+      - name: Browser Bridge build and unit tests
+        working-directory: apps/browser-bridge
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+  kani-model-checking:
+    name: Stage-2 Kani Bit-Precise Model Checking (All 4 Pure Cores)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Kani installation
+        uses: actions/cache@v4
+        id: kani-cache
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+          key: kani-0.68.0-${{ runner.os }}
+
+      - name: Install and setup Kani Verifier
+        if: steps.kani-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked kani-verifier --version 0.68.0
+          cargo kani setup
+
+      - name: Run all Kani harnesses on formal/fv-cores (live Rust cores)
+        run: |
+          cargo kani \
+            --manifest-path formal/fv-cores/Cargo.toml \
+            --output-format=terse \
+            -j 2
+
+  lean4-unbounded-proofs:
+    name: Stage-2 Lean 4 Unbounded Proofs & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Static audit — zero sorry, zero admit, zero custom axioms, zero unsafe/extern
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          def strip_lean_comments(src: str) -> str:
+              out = []
+              i = 0
+              n = len(src)
+              depth = 0
+              while i < n:
+                  if depth == 0 and src[i:i+2] == "--":
+                      while i < n and src[i] != "\n":
+                          i += 1
+                      continue
+                  if src[i:i+2] == "/-":
+                      depth += 1
+                      i += 2
+                      continue
+                  if depth > 0 and src[i:i+2] == "-/":
+                      depth -= 1
+                      i += 2
+                      continue
+                  if depth == 0:
+                      out.append(src[i])
+                  elif src[i] == "\n":
+                      out.append("\n")
+                  i += 1
+              return "".join(out)
+
+          files = [pathlib.Path("formal/lean/ZkFvCores.lean")] + sorted(
+              pathlib.Path("formal/lean/ZkFvCores").rglob("*.lean")
+          )
+          bad = []
+          pat = re.compile(
+              r"\b(sorry|admit|unsafe|implemented_by|native_decide)\b"
+              r"|@\[[^\]]*\bextern\b"
+              r"|^\s*(?:(?:private|protected|local|scoped)\s+)*axiom\b"
+          )
+          for p in files:
+              clean = strip_lean_comments(p.read_text(encoding="utf-8"))
+              for lineno, line in enumerate(clean.splitlines(), 1):
+                  if pat.search(line):
+                      bad.append(f"{p}:{lineno}: {line.strip()}")
+          if bad:
+              print("ERROR: Prohibited sorry/admit/axiom/unsafe/extern found:\n" + "\n".join(bad))
+              sys.exit(1)
+          print(f"Verified: 0 sorry, 0 admit, 0 custom axioms, 0 unsafe/extern across {len(files)} Lean 4 files")
+          PY
+
+      - name: Install elan and Lean 4 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Lake packages (always rebuild project targets so AxiomAudit emits fresh output)
+        uses: actions/cache@v4
+        with:
+          path: formal/lean/.lake/packages
+          key: lean4-pkgs-${{ hashFiles('formal/lean/lean-toolchain', 'formal/lean/lakefile.toml', 'formal/lean/lake-manifest.json') }}
+
+      - name: Fetch prebuilt Mathlib oleans and build all Lean 4 proofs
+        working-directory: formal/lean
+        run: |
+          lake exe cache get
+          rm -rf .lake/build/lib/lean/ZkFvCores
+          lake build 2>&1 | tee /tmp/lean-build.log
+          python3 - <<'PY'
+          import re, sys
+          log = open("/tmp/lean-build.log", encoding="utf-8").read()
+          if re.search(r"sorryAx|declaration uses.*sorry", log):
+              print("ERROR: sorryAx detected in Lean 4 build output")
+              sys.exit(1)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          dep_matches = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log, flags=re.S)
+          zero_matches = re.findall(r"'([^']+)' does not depend on any axioms", log)
+          total = len(dep_matches) + len(zero_matches)
+          if total < 37:
+              print(f"ERROR: Expected at least 37 #print axioms entries, found {total}")
+              sys.exit(1)
+          for thm, ax_str in dep_matches:
+              axioms = {a.strip() for a in ax_str.split(",") if a.strip()}
+              extra = axioms - allowed
+              if extra:
+                  print(f"ERROR: Theorem {thm} uses disallowed axioms: {sorted(extra)}")
+                  sys.exit(1)
+          print(
+              f"Verified: {total} theorems checked via #print axioms "
+              f"({len(zero_matches)} zero-axiom, {len(dep_matches)} standard-kernel-only {sorted(allowed)})"
+          )
+          PY
+
+  charon-aeneas-extraction-parity:
+    name: Stage-2 Charon -> Aeneas Live-Rust Extraction Parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache built Charon & Aeneas binaries and Charon toolchain metadata
+        uses: actions/cache@v4
+        id: aeneas-cache
+        with:
+          path: |
+            ~/aeneas/bin/aeneas
+            ~/aeneas/charon/bin
+            ~/aeneas/charon/rust-toolchain
+          key: charon-d8d7ce8d-aeneas-b434e6e8-v2-${{ runner.os }}
+
+      - name: Build pinned Charon & Aeneas (if not cached)
+        if: steps.aeneas-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y opam m4 pkg-config libgmp-dev bubblewrap
+          opam init --disable-sandboxing --auto-setup -y
+          opam switch create 5.3.0 -y
+          eval "$(opam env --switch=5.3.0)"
+          git clone https://github.com/AeneasVerif/aeneas.git ~/aeneas
+          cd ~/aeneas
+          git checkout b434e6e83413c88a359dd15a2068885ccc4744c2
+          make setup-charon
+          opam install ./charon ./src --deps-only -y
+          make build-charon-rust
+          cd ~/aeneas/charon && dune build
+          cd ~/aeneas && make build-aeneas
+
+      - name: Ensure Charon pinned nightly rustc toolchain (librustc_driver) is installed on cache hit
+        if: steps.aeneas-cache.outputs.cache-hit == 'true'
+        run: |
+          cd ~/aeneas/charon
+          rustup show
+
+      - name: Re-extract Lean 4 from live Rust cores and verify zero drift
+        run: |
+          bash formal/extract_lean.sh
+          git diff --exit-code formal/lean/ZkFvCores/Types.lean formal/lean/ZkFvCores/Funs.lean
+          echo "Verified: formal/lean/ZkFvCores/{Types,Funs}.lean match live Rust source 100%"

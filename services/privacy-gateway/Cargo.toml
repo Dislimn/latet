@@ -1,0 +1,20 @@
+[package]
+name = "zk-privacy-gateway"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Deployable stateless RFC 9458 OHTTP + Tor v3 .onion Gateway with strict upstream allowlist, DNS-rebinding SSRF defense, BHTTP padding, and zero-PII logging"
+
+[dependencies]
+async-trait.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+url.workspace = true
+zk-net-privacy.workspace = true

@@ -1,0 +1,38 @@
+[package]
+name = "zk-wallet-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core self-custodial vault, pure policy engine, Ledger cold-storage signer, Ghost compartment isolation, and Windows desktop OPSEC for ZK Solana Wallet OS"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+
+[dependencies]
+argon2.workspace = true
+base64.workspace = true
+bip39.workspace = true
+bs58.workspace = true
+chacha20poly1305.workspace = true
+chrono.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+hidapi.workspace = true
+hkdf.workspace = true
+rand.workspace = true
+rusqlite.workspace = true
+serde = { workspace = true, optional = true }
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile.workspace = true

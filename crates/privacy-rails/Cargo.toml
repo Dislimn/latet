@@ -1,0 +1,51 @@
+[package]
+name = "zk-privacy-rails"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pluggable PrivacyRail trait, zero-leak native Rust Privacy Cash client, local Poseidon Merkle sync, and pure gross_up / utxo_select formal-verification cores"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+
+[dependencies]
+aes.workspace = true
+aes-gcm.workspace = true
+ark-bn254.workspace = true
+ark-ff.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+borsh.workspace = true
+bs58.workspace = true
+ctr.workspace = true
+curve25519-dalek.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+light-poseidon.workspace = true
+num-bigint.workspace = true
+num-traits.workspace = true
+rand.workspace = true
+reqwest.workspace = true
+serde = { workspace = true, optional = true }
+serde_json.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+zk-net-privacy.workspace = true
+zk-prover-client.workspace = true
+zk-wallet-core.workspace = true
+
+[dev-dependencies]
+arti-client.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+proptest.workspace = true
+tempfile.workspace = true

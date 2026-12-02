@@ -1,0 +1,24 @@
+[package]
+name = "zk-ohttp-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minimal independent stateless RFC 9458 OHTTP Relay stripping all client headers and caching validated application/ohttp-keys with zero-PII logging"
+
+[dependencies]
+async-trait.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+url.workspace = true
+zk-net-privacy.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+zk-privacy-gateway = { path = "../privacy-gateway" }

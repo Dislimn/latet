@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LATET Bridge</title>
+    <style>
+      :root {
+        --bg: #0b0b0d;
+        --surface: #121215;
+        --surface-2: #18181d;
+        --border: #23232a;
+        --text: #f4f1ea;
+        --muted: #86847d;
+        --gold: #c9a96e;
+        --gold-soft: rgba(201, 169, 110, 0.12);
+        --gold-border: rgba(201, 169, 110, 0.28);
+        --sage: #6ea894;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: 320px;
+        margin: 0;
+        padding: 16px;
+        background: radial-gradient(240px circle at 10% -40px, rgba(201, 169, 110, 0.08), transparent 70%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        font-size: 12.5px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .wordmark {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.20em;
+        color: var(--text);
+      }
+      .subtitle {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: var(--gold-soft);
+        border: 1px solid var(--gold-border);
+        color: var(--gold);
+        margin-bottom: 12px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--sage);
+        display: inline-block;
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        word-break: break-all;
+      }
+      .mono {
+        font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 11px;
+        color: var(--gold);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .footer {
+        margin-top: 10px;
+        font-size: 10.5px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="6" y="18.2" width="28" height="2.8" rx="1.4" fill="#F4F1EA" />
+          <path
+            d="M11.5 24.5C13.4 28.4 16.5 30.5 20 30.5C23.5 30.5 26.6 28.4 28.5 24.5"
+            stroke="#C9A96E"
+            stroke-width="3.1"
+            stroke-linecap="round"
+          />
+          <path
+            d="M15.2 14.5C16.6 12.6 18.2 11.7 20 11.7C21.8 11.7 23.4 12.6 24.8 14.5"
+            stroke="#F4F1EA"
+            stroke-opacity="0.35"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+        </svg>
+        <div>
+          <div class="wordmark">LATET</div>
+          <div class="subtitle">Zero-Key Companion Bridge</div>
+        </div>
+      </div>
+    </div>
+    <div class="badge"><span class="dot"></span>Zero Keys · Native Messaging IPC</div>
+    <div id="status" class="box muted">Querying bound Ghost Compartment...</div>
+    <div class="footer">
+      <span>Per-Origin Isolation</span>
+      <span>0 Open TCP Ports</span>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

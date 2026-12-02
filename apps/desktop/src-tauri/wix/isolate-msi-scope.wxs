@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!--
+    Red-Team MEDIUM-2 remediation: Isolate elevated perMachine MSI install scope
+    from non-admin currentUser NSIS HKCU registry paths so an elevated MSI never
+    inherits a user-writable %LOCALAPPDATA% install directory.
+  -->
+  <Fragment>
+    <Property Id="MSI_HKLM_INSTALLDIR" Secure="yes">
+      <RegistrySearch Id="MsiHklmPrevInstallDir"
+                      Root="HKLM"
+                      Key="Software\LATET\LATET"
+                      Name="MsiInstallDir"
+                      Type="raw"
+                      Win64="yes" />
+    </Property>
+
+    <CustomAction Id="RestoreMsiHklmInstallDir"
+                  Property="INSTALLDIR"
+                  Value="[MSI_HKLM_INSTALLDIR]" />
+
+    <CustomAction Id="ClearInheritedNsisInstallDir"
+                  Property="INSTALLDIR"
+                  Value="{}" />
+
+    <InstallUISequence>
+      <Custom Action="RestoreMsiHklmInstallDir" After="AppSearch">NOT Installed AND MSI_HKLM_INSTALLDIR</Custom>
+      <Custom Action="ClearInheritedNsisInstallDir" After="AppSearch">NOT Installed AND NOT MSI_HKLM_INSTALLDIR</Custom>
+    </InstallUISequence>
+
+    <InstallExecuteSequence>
+      <Custom Action="RestoreMsiHklmInstallDir" After="AppSearch">NOT Installed AND MSI_HKLM_INSTALLDIR</Custom>
+      <Custom Action="ClearInheritedNsisInstallDir" After="AppSearch">NOT Installed AND NOT MSI_HKLM_INSTALLDIR</Custom>
+    </InstallExecuteSequence>
+
+    <ComponentGroup Id="MsiScopeIsolation" Directory="INSTALLDIR">
+      <Component Id="MsiHklmInstallDirMarker" Guid="6E3A5E52-3C7E-4D1F-9B6A-5B6A2A0E9A11" Win64="yes">
+        <RegistryKey Root="HKLM" Key="Software\LATET\LATET">
+          <RegistryValue Name="MsiInstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

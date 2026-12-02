@@ -1,0 +1,53 @@
+# Never commit secrets, keys, signing material, or local vault databases
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.snk
+*.keystore
+*.jks
+*.db
+*.sqlite
+*.sqlite3
+*.vault
+keypairs/
+secrets/
+
+# Rust / Cargo / Tauri (keep Cargo.lock committed for reproducible desktop app builds)
+target/
+apps/desktop/src-tauri/gen/
+
+# Staged release circuit artifacts, debug symbols & Windows installers (never commit 20 MB circuits or built binaries)
+apps/desktop/src-tauri/resources/circuits/*.wasm
+apps/desktop/src-tauri/resources/circuits/*.zkey
+apps/desktop/src-tauri/resources/circuits/*.tmp
+release-artifacts/
+*.wasm
+*.zkey
+*.msi
+*.exe
+*.dll
+*.pdb
+
+# Node / Frontend / Extension
+node_modules/
+dist/
+build/
+.turbo/
+
+# Lean 4 / Lake / Charon / Aeneas
+.lake/
+*.llbc
+*.ullbc
+
+# Solana / Anchor / Test Ledger
+test-ledger/
+.anchor/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

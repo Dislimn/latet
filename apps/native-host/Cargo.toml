@@ -1,0 +1,36 @@
+[package]
+name = "zk-native-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-key Chrome Native Messaging host & Owner-only DACL Named Pipe / Unix Socket IPC server for ZK Wallet OS"
+
+[lib]
+name = "zk_native_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zk-native-host"
+path = "src/main.rs"
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+bs58.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+zk-net-privacy.workspace = true
+zk-privacy-rails.workspace = true
+zk-wallet-core.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

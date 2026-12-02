@@ -1,0 +1,160 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/wallet-core",
+    "crates/privacy-rails",
+    "crates/prover-client",
+    "crates/net-privacy",
+    "apps/native-host",
+    "apps/desktop/src-tauri",
+    "services/privacy-gateway",
+    "services/ohttp-relay",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+# Pure-Rust Cryptography (zero OpenSSL)
+aes = "0.8"
+aes-gcm = "0.10"
+argon2 = "0.5"
+ark-bn254 = "0.5"
+ark-ec = { version = "0.5", features = ["parallel"] }
+ark-ff = { version = "0.5", features = ["parallel"] }
+ark-groth16 = { version = "0.5", features = ["parallel"] }
+ark-poly = { version = "0.5", features = ["parallel"] }
+ark-relations = "0.5"
+ark-serialize = "0.5"
+ark-std = { version = "0.5", features = ["parallel"] }
+base64 = "0.22"
+bip39 = { version = "2", features = ["rand"] }
+borsh = { version = "1.5", features = ["derive"] }
+bs58 = "0.5"
+chacha20poly1305 = "0.10"
+ctr = "0.9"
+curve25519-dalek = "4"
+ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
+hex = "0.4"
+hkdf = "0.12"
+hmac = "0.12"
+light-poseidon = "0.4"
+num-bigint = "0.4"
+num-traits = "0.2"
+rand = "0.8"
+rayon = "1.10"
+sha2 = "0.10"
+sha3 = "0.10"
+wasmi = "0.40"
+x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+zeroize = { version = "1", features = ["derive"] }
+
+# Networking (zero OpenSSL — pure rustls + RFC 9458 OHTTP + embedded Arti Tor + userspace GotaTun/DAITA + smoltcp)
+arti-client = { version = "0.48", default-features = false, features = ["tokio", "rustls", "static-sqlite", "onion-service-client", "compression"] }
+bhttp = { version = "0.8", features = ["http"] }
+futures = "0.3"
+gotatun = { version = "0.10", default-features = false, features = ["ring", "daita"] }
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+maybenot = "2.2"
+ohttp = { version = "0.8", default-features = false, features = ["client", "server", "rust-hpke"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "tls12", "std"] }
+smoltcp = { version = "0.14", default-features = false, features = ["std", "medium-ip", "proto-ipv4", "proto-dns", "socket-tcp", "socket-udp", "socket-dns", "async"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+tor-rtcompat = { version = "0.48", default-features = false, features = ["tokio", "rustls"] }
+url = "2"
+webpki-roots = "1"
+
+# Storage (plain SQLite for public cache only — zero SQLCipher/OpenSSL; aligned with arti tor-dirmgr >=0.36,<0.41)
+rusqlite = { version = "0.39", features = ["bundled"] }
+
+# Hardware wallet USB HID
+hidapi = "2"
+
+# Runtime, serialization & errors
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Tauri v2
+tauri = "2"
+tauri-build = "2"
+
+# Windows native DPAPI, atomic MoveFileExW vault replace, Win32 clipboard privacy formats,
+# and Owner-only DACL Named Pipe IPC (`CreateNamedPipeW` + `PIPE_REJECT_REMOTE_CLIENTS`)
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Testing & property-based verification
+proptest = "1"
+tempfile = "3"
+
+# Internal workspace crates
+zk-wallet-core = { path = "crates/wallet-core" }
+zk-privacy-rails = { path = "crates/privacy-rails" }
+zk-prover-client = { path = "crates/prover-client" }
+zk-net-privacy = { path = "crates/net-privacy" }
+zk-native-host = { path = "apps/native-host" }
+
+# Prevent Windows 1 MiB main-thread stack overflows from unoptimized `light-poseidon`
+# parameter tables (`bn254_x5.rs`, 43k lines) and keep dev-mode Argon2id unlock responsive.
+[profile.dev.package.light-poseidon]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+# Keep local Rust Groth16 proving + Circom WASM witness generation sub-second in `tauri dev`.
+[profile.dev.package.ark-bn254]
+opt-level = 3
+
+[profile.dev.package.ark-ec]
+opt-level = 3
+
+[profile.dev.package.ark-ff]
+opt-level = 3
+
+[profile.dev.package.ark-groth16]
+opt-level = 3
+
+[profile.dev.package.ark-poly]
+opt-level = 3
+
+[profile.dev.package.ark-relations]
+opt-level = 3
+
+[profile.dev.package.ark-serialize]
+opt-level = 3
+
+[profile.dev.package.wasmi]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+# Production release profile: full optimization, thin LTO, single codegen unit, stripped debug symbols.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
