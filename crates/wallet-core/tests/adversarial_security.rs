@@ -9,8 +9,10 @@ use ed25519_dalek::{SigningKey, Verifier, VerifyingKey};
 use std::collections::VecDeque;
 use std::fs;
 use std::sync::Mutex;
+#[cfg(windows)]
 use std::time::Duration;
 use tempfile::tempdir;
+#[cfg(windows)]
 use zk_wallet_core::clipboard::SecureClipboard;
 use zk_wallet_core::dpapi::default_os_key_protector;
 use zk_wallet_core::ghost::{GhostExportRequest, GhostRiskBadge};

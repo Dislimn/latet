@@ -110,7 +110,9 @@ fn test_ipc_endpoint() -> IpcEndpoint {
     }
     #[cfg(unix)]
     {
-        let p = std::env::temp_dir().join(format!("zk-wallet-os-e2e-{}.sock", Uuid::new_v4().simple()));
+        let p = std::env::temp_dir()
+            .join(format!("zk-wallet-os-e2e-{}", Uuid::new_v4().simple()))
+            .join("bridge.sock");
         IpcEndpoint::custom(p.to_string_lossy().to_string()).expect("valid sock")
     }
 }

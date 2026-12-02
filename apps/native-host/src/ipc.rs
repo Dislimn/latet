@@ -802,6 +802,7 @@ mod unix_sock {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use uuid::Uuid;
 
     #[test]

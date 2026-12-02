@@ -178,6 +178,7 @@ pub fn validate_strict_local_file_path(path: &Path) -> Result<String, ManifestEr
     if !path.is_absolute() {
         return Err(ManifestError::NonAbsoluteExecutablePath);
     }
+    #[cfg(windows)]
     let mut saw_windows_disk = false;
     for comp in path.components() {
         match comp {
@@ -198,8 +199,6 @@ pub fn validate_strict_local_file_path(path: &Path) -> Result<String, ManifestEr
     if !saw_windows_disk {
         return Err(ManifestError::NonAbsoluteExecutablePath);
     }
-    #[cfg(not(windows))]
-    let _ = saw_windows_disk;
     Ok(raw.to_string())
 }
 

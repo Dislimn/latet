@@ -14,19 +14,33 @@ jobs:
   rust-and-bridge-gates:
     name: Rust Workspace, Zero-OpenSSL & Browser Bridge Gates
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Tauri Linux system libraries
+      - name: Install Tauri v2 Linux system libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
+            libayatana-appindicator3-dev \
             librsvg2-dev \
+            libxdo-dev \
             patchelf \
             pkg-config \
             libudev-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Desktop frontend TypeScript & Vite build (populates apps/desktop/dist for Tauri)
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -50,16 +64,6 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test --workspace
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Desktop frontend TypeScript & Vite build
-        working-directory: apps/desktop
-        run: |
-          npm ci
-          npm run build
-
       - name: Browser Bridge build and unit tests
         working-directory: apps/browser-bridge
         run: |
@@ -75,7 +79,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Kani installation
+      - name: Cache Kani installation and pinned nightly toolchain
         uses: actions/cache@v4
         id: kani-cache
         with:
@@ -83,13 +87,21 @@ jobs:
             ~/.kani
             ~/.cargo/bin/cargo-kani
             ~/.cargo/bin/kani
-          key: kani-0.68.0-${{ runner.os }}
+            ~/.rustup/toolchains/nightly-*
+          key: kani-0.68.0-v2-${{ runner.os }}
 
       - name: Install and setup Kani Verifier
         if: steps.kani-cache.outputs.cache-hit != 'true'
         run: |
           cargo install --locked kani-verifier --version 0.68.0
           cargo kani setup
+
+      - name: Ensure Kani pinned rustup toolchain symlink is intact
+        run: |
+          if [ ! -x "$HOME/.kani/kani-0.68.0/toolchain/bin/rustc" ]; then
+            TC="$(cat "$HOME/.kani/kani-0.68.0/rust-toolchain-version")"
+            rustup toolchain install "$TC" --profile default
+          fi
 
       - name: Run all Kani harnesses on formal/fv-cores (live Rust cores)
         run: |
@@ -212,24 +224,31 @@ jobs:
             ~/aeneas/bin/aeneas
             ~/aeneas/charon/bin
             ~/aeneas/charon/rust-toolchain
-          key: charon-d8d7ce8d-aeneas-b434e6e8-v2-${{ runner.os }}
+          key: charon-d8d7ce8d-aeneas-b434e6e8-v3-${{ runner.os }}
 
       - name: Build pinned Charon & Aeneas (if not cached)
         if: steps.aeneas-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y opam m4 pkg-config libgmp-dev bubblewrap
+          sudo apt-get install -y opam m4 pkg-config libgmp-dev libzstd-dev bubblewrap
           opam init --disable-sandboxing --auto-setup -y
           opam switch create 5.3.0 -y
           eval "$(opam env --switch=5.3.0)"
           git clone https://github.com/AeneasVerif/aeneas.git ~/aeneas
           cd ~/aeneas
           git checkout b434e6e83413c88a359dd15a2068885ccc4744c2
-          make setup-charon
+          PINNED_CHARON="$(tail -1 charon-pin)"
+          git clone https://github.com/AeneasVerif/charon.git --recurse-submodules charon
+          (cd charon && git checkout "$PINNED_CHARON" && git submodule update --init --recursive)
           opam install ./charon ./src --deps-only -y
-          make build-charon-rust
-          cd ~/aeneas/charon && dune build
-          cd ~/aeneas && make build-aeneas
+          (cd charon/charon && CARGO_PROFILE_RELEASE_DEBUG=false cargo build --release)
+          mkdir -p charon/bin
+          cp -f charon/charon/target/release/charon charon/bin/
+          cp -f charon/charon/target/release/charon-driver charon/bin/
+          (cd charon && make charon-ml/src/CharonVersion.ml)
+          (cd src && dune build)
+          mkdir -p bin
+          cp -f src/_build/default/main.exe bin/aeneas
 
       - name: Ensure Charon pinned nightly rustc toolchain (librustc_driver) is installed on cache hit
         if: steps.aeneas-cache.outputs.cache-hit == 'true'
