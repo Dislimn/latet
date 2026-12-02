@@ -40,13 +40,11 @@
   <a href="#build-from-source">Build From Source</a>
 </p>
 
+</div>
+
 <br />
 
-<!-- PRODUCT DEMO VIDEO: Edit README.md on GitHub and drag & drop your .mp4 on the line below to render an inline video player -->
-
-<img src="docs/assets/preview-wallet.png" alt="LATET — Private Balance, Holdings & Zero-Link Custody Split" width="100%" />
-
-</div>
+https://github.com/user-attachments/assets/68828cbb-f635-495d-9fa9-c6052bd69ced
 
 <br />
 
@@ -89,13 +87,17 @@
 
 ## Interface
 
-<p align="center">
-  <img src="docs/assets/preview-swap.png" alt="LATET — 0%-Fee Private Swaps via Jupiter V2 over Ephemeral Tor" width="100%" />
-  <br />
-  <sub><strong>0%-Fee Private Swaps</strong> — Unshield clean round chunk → disposable burner Ghost over Tor → auto Clean-Sweep &amp; retire.</sub>
-</p>
-
 <table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/preview-wallet.png" alt="LATET — Private Balance, Holdings & Zero-Link Custody Split" width="100%" /><br />
+      <sub><strong>Private Balance &amp; Custody Split</strong><br />Shielded Pool, Ledger Cold Vault &amp; isolated Ghosts in one view.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/assets/preview-swap.png" alt="LATET — 0%-Fee Private Swaps via Jupiter V2 over Ephemeral Tor" width="100%" /><br />
+      <sub><strong>0%-Fee Private Swaps</strong><br />Jupiter V2 over ephemeral Tor via disposable burner Ghosts.</sub>
+    </td>
+  </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="docs/assets/preview-security.png" alt="LATET — 1-Click Arti Tor & Endpoint Guards" width="100%" /><br />
